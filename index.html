@@ -1,0 +1,1853 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#090b12" />
+    <title>俄罗斯方块</title>
+    <style>
+:root {
+  color-scheme: dark;
+  --bg: #111318;
+  --surface: #1d222b;
+  --surface-2: #262d38;
+  --line: #3a4350;
+  --text: #f2f5f8;
+  --muted: #a8b1bd;
+  --accent: #27c7b8;
+  --accent-2: #ffd166;
+  --danger: #ef476f;
+}
+
+body[data-theme="neon"] {
+  --bg: #090b12;
+  --surface: #161b28;
+  --surface-2: #20283a;
+  --line: #35415d;
+  --accent: #29f5d0;
+  --accent-2: #ffcf5a;
+  --danger: #ff4d8d;
+}
+
+body[data-theme="pixel"] {
+  --bg: #15131a;
+  --surface: #24202b;
+  --surface-2: #302b36;
+  --line: #4b4356;
+  --accent: #62d6a9;
+  --accent-2: #f2bf5e;
+  --danger: #e85f75;
+}
+
+body[data-theme="minimal"] {
+  --bg: #101215;
+  --surface: #1e2228;
+  --surface-2: #282e35;
+  --line: #3d4650;
+  --accent: #30c7ba;
+  --accent-2: #f3c85f;
+  --danger: #df5b6d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(39, 199, 184, 0.16), transparent 30%),
+    linear-gradient(135deg, #111318 0%, #191f29 52%, #111318 100%);
+  color: var(--text);
+  overscroll-behavior: none;
+}
+
+body[data-theme="pixel"] {
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(135deg, #15131a 0%, #221d28 52%, #121117 100%);
+  background-size: 18px 18px, 18px 18px, auto;
+}
+
+body[data-theme="minimal"] {
+  background: linear-gradient(135deg, #101215 0%, #1b2027 55%, #121419 100%);
+}
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  position: relative;
+}
+
+.game-shell {
+  width: min(1040px, 100%);
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(280px, 340px);
+  gap: 22px;
+  align-items: start;
+}
+
+.board-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 2;
+  max-height: calc(100vh - 48px);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0d1016;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.34);
+}
+
+canvas {
+  display: block;
+}
+
+#board {
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  text-align: center;
+  background: rgba(8, 10, 14, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.overlay.hidden {
+  display: none;
+}
+
+.overlay h1 {
+  margin: 0;
+  font-size: clamp(32px, 7vw, 56px);
+}
+
+.overlay p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(29, 34, 43, 0.9);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.24);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, var(--accent) 0 50%, var(--accent-2) 50% 100%),
+    var(--surface-2);
+  box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.18);
+}
+
+.brand p,
+.next-box span,
+.stats span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.brand h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+.settings,
+.next-box,
+.stats > div,
+.audio-controls,
+.leaderboard,
+.help,
+.view3d-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.settings,
+.audio-controls {
+  background: rgba(20, 25, 34, 0.72);
+}
+
+.settings {
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.settings label {
+  display: grid;
+  gap: 7px;
+}
+
+.settings span,
+.audio-controls span,
+.section-title span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent),
+    #141922;
+  color: var(--text);
+  padding: 0 34px 0 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.045), transparent);
+  background-position:
+    calc(100% - 16px) 17px,
+    calc(100% - 11px) 17px,
+    0 0;
+  background-size:
+    5px 5px,
+    5px 5px,
+    100% 100%;
+  background-repeat: no-repeat;
+}
+
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(39, 199, 184, 0.16);
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.next-box {
+  padding: 14px;
+}
+
+#next,
+#hold {
+  width: 100px;
+  height: 100px;
+  margin: 10px auto 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.stats > div {
+  padding: 12px 10px;
+}
+
+.stats strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 24px;
+}
+
+.actions,
+.audio-controls,
+.touch-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.touch-controls {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.audio-controls {
+  grid-template-columns: 1fr 1fr;
+}
+
+.audio-controls label {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 7px;
+}
+
+button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #06100f;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+button:hover {
+  filter: brightness(1.08);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+#pauseBtn {
+  background: var(--accent-2);
+  color: #171103;
+}
+
+#settingsBtn {
+  background: #354052;
+  color: var(--text);
+}
+
+.touch-controls button,
+.audio-controls button,
+.section-title button {
+  background: #354052;
+  color: var(--text);
+}
+
+.touch-controls button {
+  font-size: 18px;
+}
+
+.touch-controls [data-action="drop"],
+.touch-controls [data-action="hold"] {
+  font-size: 13px;
+  background: var(--danger);
+}
+
+.touch-controls [data-action="hold"] {
+  background: #7667d8;
+}
+
+.view3d-card {
+  padding: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent),
+    rgba(20, 25, 34, 0.78);
+}
+
+#view3d {
+  width: 100%;
+  height: 150px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: #0b0f16;
+  cursor: grab;
+  touch-action: none;
+}
+
+#view3d:active {
+  cursor: grabbing;
+}
+
+.view3d-card p {
+  margin: 9px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.leaderboard {
+  padding: 12px;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.section-title button {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+#leaderboardList {
+  margin: 0;
+  padding-left: 24px;
+  color: var(--muted);
+  display: grid;
+  gap: 7px;
+}
+
+#leaderboardList li {
+  padding-left: 2px;
+}
+
+#leaderboardList strong {
+  color: var(--text);
+}
+
+#leaderboardList small {
+  display: block;
+  margin-top: 2px;
+  color: #87919f;
+}
+
+.help {
+  padding: 12px;
+}
+
+.help summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  list-style: none;
+}
+
+.help summary::-webkit-details-marker {
+  display: none;
+}
+
+.help summary::after {
+  content: "+";
+  float: right;
+  color: var(--accent);
+}
+
+.help[open] summary::after {
+  content: "-";
+}
+
+.help-content {
+  margin-top: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.help-content div {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(7, 9, 12, 0.64);
+  backdrop-filter: blur(8px);
+}
+
+.settings-modal.hidden {
+  display: none;
+}
+
+.settings-card {
+  width: min(420px, 100%);
+  max-height: min(720px, calc(100vh - 40px));
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(29, 34, 43, 0.98);
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.settings-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.settings-header h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+#closeSettingsBtn {
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  background: #354052;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1;
+}
+
+kbd {
+  min-width: 30px;
+  padding: 4px 7px;
+  border: 1px solid #535e6d;
+  border-radius: 6px;
+  background: #141922;
+  color: var(--text);
+  text-align: center;
+  font: 700 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@media (max-width: 760px) {
+  html,
+  body {
+    min-height: 100dvh;
+  }
+
+  .app {
+    align-items: start;
+    min-height: 100dvh;
+    padding: 10px;
+  }
+
+  .game-shell {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .board-wrap {
+    width: min(100%, calc((100dvh - 258px) / 2));
+    min-width: 230px;
+    max-height: calc(100dvh - 258px);
+    margin: 0 auto;
+  }
+
+  .panel {
+    padding: 10px;
+    gap: 9px;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .next-box {
+    padding: 8px;
+  }
+
+  #next,
+  #hold {
+    width: 62px;
+    height: 62px;
+    margin-top: 5px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stats > div {
+    padding: 8px;
+  }
+
+  .stats strong {
+    margin-top: 3px;
+    font-size: 19px;
+  }
+
+  .actions {
+    gap: 8px;
+  }
+
+  .actions button,
+  .touch-controls button {
+    min-height: 42px;
+  }
+
+  .touch-controls {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .view3d-card {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .settings,
+  .audio-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .app {
+    padding: 8px;
+  }
+
+  .board-wrap {
+    width: min(100%, calc((100dvh - 288px) / 2));
+    min-width: 210px;
+    max-height: calc(100dvh - 288px);
+  }
+
+  .touch-controls {
+    grid-template-columns: repeat(3, minmax(44px, 1fr));
+  }
+
+  #view3d {
+    height: 170px;
+  }
+
+  .settings-modal {
+    align-items: end;
+    padding: 12px;
+  }
+
+  .settings-card {
+    max-height: calc(100vh - 24px);
+  }
+
+  .help {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
+  </head>
+  <body>
+    <main class="app" aria-label="俄罗斯方块小游戏">
+      <section class="game-shell">
+        <div class="board-wrap">
+          <canvas id="board" width="300" height="600" aria-label="游戏棋盘"></canvas>
+          <div id="overlay" class="overlay hidden">
+            <h1 id="overlayTitle">暂停</h1>
+            <p id="overlayText">按 P 继续</p>
+          </div>
+        </div>
+
+        <aside class="panel" aria-label="游戏信息">
+          <div class="brand">
+            <span class="mark"></span>
+            <div>
+              <p>Mini Tetris</p>
+              <h2>俄罗斯方块</h2>
+            </div>
+          </div>
+
+          <div class="preview-grid">
+            <div class="next-box">
+              <span>保留</span>
+              <canvas id="hold" width="100" height="100" aria-label="保留方块"></canvas>
+            </div>
+            <div class="next-box">
+              <span>下一个</span>
+              <canvas id="next" width="100" height="100" aria-label="下一个方块"></canvas>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div>
+              <span>分数</span>
+              <strong id="score">0</strong>
+            </div>
+            <div>
+              <span>行数</span>
+              <strong id="lines">0</strong>
+            </div>
+            <div>
+              <span>等级</span>
+              <strong id="level">1</strong>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="startBtn" type="button">开始</button>
+            <button id="pauseBtn" type="button">暂停</button>
+            <button id="settingsBtn" type="button">设置</button>
+          </div>
+
+          <div class="touch-controls" aria-label="触屏控制">
+            <button type="button" data-action="left" aria-label="向左移动">←</button>
+            <button type="button" data-action="rotate" aria-label="旋转">↻</button>
+            <button type="button" data-action="right" aria-label="向右移动">→</button>
+            <button type="button" data-action="down" aria-label="软降">↓</button>
+            <button type="button" data-action="drop" aria-label="硬降">Drop</button>
+            <button type="button" data-action="hold" aria-label="保留方块">Hold</button>
+          </div>
+
+          <div class="view3d-card" aria-label="实时 3D 视角">
+            <div class="section-title">
+              <span>3D 视角</span>
+              <button id="resetViewBtn" type="button">复位</button>
+            </div>
+            <canvas id="view3d" width="300" height="160" aria-label="可旋转的 3D 棋盘"></canvas>
+            <p>拖动旋转 · 双击复位</p>
+          </div>
+
+        </aside>
+      </section>
+
+      <div id="settingsModal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-label="游戏设置">
+        <div class="settings-card">
+          <div class="settings-header">
+            <div>
+              <p>Options</p>
+              <h2>设置</h2>
+            </div>
+            <button id="closeSettingsBtn" type="button" aria-label="关闭设置">×</button>
+          </div>
+
+          <div class="settings" aria-label="游戏设置">
+            <label>
+              <span>方块风格</span>
+              <select id="styleSelect">
+                <option value="neon">霓虹玻璃</option>
+                <option value="pixel">手作像素</option>
+                <option value="minimal">现代极简</option>
+              </select>
+            </label>
+            <label>
+              <span>难度</span>
+              <select id="difficultySelect">
+                <option value="easy">轻松</option>
+                <option value="normal" selected>标准</option>
+                <option value="hard">困难</option>
+                <option value="expert">极速</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="audio-controls" aria-label="声音设置">
+            <button id="soundBtn" type="button" aria-pressed="true">音效 开</button>
+            <button id="musicBtn" type="button" aria-pressed="false">音乐 关</button>
+          </div>
+
+          <div class="leaderboard" aria-label="排行榜">
+            <div class="section-title">
+              <span>排行榜</span>
+              <button id="clearScoresBtn" type="button">清空</button>
+            </div>
+            <ol id="leaderboardList"></ol>
+          </div>
+
+          <details class="help" aria-label="操作说明">
+            <summary>按键说明</summary>
+            <div class="help-content">
+              <div><kbd>←</kbd><kbd>→</kbd><span>移动</span></div>
+              <div><kbd>↑</kbd><span>旋转</span></div>
+              <div><kbd>↓</kbd><span>软降</span></div>
+              <div><kbd>Space</kbd><span>硬降</span></div>
+              <div><kbd>C</kbd><span>保留</span></div>
+              <div><kbd>P</kbd><span>暂停</span></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </main>
+
+    <script>
+const COLS = 10;
+const ROWS = 20;
+const BLOCK = 30;
+const LEADERBOARD_KEY = "mini-tetris-leaderboard";
+
+const THEMES = {
+  neon: {
+    name: "霓虹玻璃",
+    board: "#090b12",
+    grid: "rgba(80, 255, 225, 0.09)",
+    ghostAlpha: 0.13,
+    colors: {
+      I: "#26e9ff",
+      J: "#5c7cff",
+      L: "#ff9f2e",
+      O: "#ffd85a",
+      S: "#2cf2a4",
+      T: "#d861ff",
+      Z: "#ff4d8d",
+    },
+  },
+  pixel: {
+    name: "手作像素",
+    board: "#17141c",
+    grid: "rgba(255, 255, 255, 0.06)",
+    ghostAlpha: 0.32,
+    colors: {
+      I: "#63d2e6",
+      J: "#5d78d6",
+      L: "#ee9d4a",
+      O: "#f2ca5b",
+      S: "#6bd69b",
+      T: "#aa74cf",
+      Z: "#e86d78",
+    },
+  },
+  minimal: {
+    name: "现代极简",
+    board: "#101317",
+    grid: "rgba(255, 255, 255, 0.055)",
+    ghostAlpha: 0.2,
+    colors: {
+      I: "#35c7cf",
+      J: "#4c72d9",
+      L: "#e98a3a",
+      O: "#eac85c",
+      S: "#54c788",
+      T: "#a66bd6",
+      Z: "#df6372",
+    },
+  },
+};
+
+const MUSIC_TRACK = {
+  interval: 205,
+  wave: "triangle",
+  notes: [330, 392, 494, 392, 523, 494, 392, 294],
+  bass: [110, 110, 147, 147],
+};
+
+const DIFFICULTIES = {
+  easy: { name: "轻松", base: 980, step: 55, min: 180, multiplier: 0.85 },
+  normal: { name: "标准", base: 850, step: 75, min: 120, multiplier: 1 },
+  hard: { name: "困难", base: 650, step: 85, min: 95, multiplier: 1.25 },
+  expert: { name: "极速", base: 470, step: 90, min: 70, multiplier: 1.55 },
+};
+
+const SHAPES = {
+  I: [
+    [0, 0, 0, 0],
+    [1, 1, 1, 1],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ],
+  J: [
+    [1, 0, 0],
+    [1, 1, 1],
+    [0, 0, 0],
+  ],
+  L: [
+    [0, 0, 1],
+    [1, 1, 1],
+    [0, 0, 0],
+  ],
+  O: [
+    [1, 1],
+    [1, 1],
+  ],
+  S: [
+    [0, 1, 1],
+    [1, 1, 0],
+    [0, 0, 0],
+  ],
+  T: [
+    [0, 1, 0],
+    [1, 1, 1],
+    [0, 0, 0],
+  ],
+  Z: [
+    [1, 1, 0],
+    [0, 1, 1],
+    [0, 0, 0],
+  ],
+};
+
+const boardCanvas = document.querySelector("#board");
+const boardCtx = boardCanvas.getContext("2d");
+const nextCanvas = document.querySelector("#next");
+const nextCtx = nextCanvas.getContext("2d");
+const holdCanvas = document.querySelector("#hold");
+const holdCtx = holdCanvas.getContext("2d");
+const view3dCanvas = document.querySelector("#view3d");
+const view3dCtx = view3dCanvas.getContext("2d");
+
+const scoreEl = document.querySelector("#score");
+const linesEl = document.querySelector("#lines");
+const levelEl = document.querySelector("#level");
+const overlay = document.querySelector("#overlay");
+const overlayTitle = document.querySelector("#overlayTitle");
+const overlayText = document.querySelector("#overlayText");
+const startBtn = document.querySelector("#startBtn");
+const pauseBtn = document.querySelector("#pauseBtn");
+const settingsBtn = document.querySelector("#settingsBtn");
+const resetViewBtn = document.querySelector("#resetViewBtn");
+const settingsModal = document.querySelector("#settingsModal");
+const closeSettingsBtn = document.querySelector("#closeSettingsBtn");
+const styleSelect = document.querySelector("#styleSelect");
+const difficultySelect = document.querySelector("#difficultySelect");
+const soundBtn = document.querySelector("#soundBtn");
+const musicBtn = document.querySelector("#musicBtn");
+const clearScoresBtn = document.querySelector("#clearScoresBtn");
+const leaderboardList = document.querySelector("#leaderboardList");
+const touchControls = document.querySelector(".touch-controls");
+
+const pieceTypes = Object.keys(SHAPES);
+let grid;
+let current;
+let nextPiece;
+let holdPiece;
+let canHold;
+let score;
+let lines;
+let level;
+let dropCounter;
+let lastTime;
+let running;
+let paused;
+let gameOver;
+let countingDown;
+let animationId;
+let currentTheme = styleSelect.value;
+let currentDifficulty = difficultySelect.value;
+let soundEnabled = true;
+let musicEnabled = false;
+let audioCtx;
+let musicTimer;
+let musicStep = 0;
+let countdownTimer;
+const view3dState = {
+  yaw: -0.55,
+  pitch: 0.78,
+  dragging: false,
+  lastX: 0,
+  lastY: 0,
+};
+
+function createGrid() {
+  return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+}
+
+function cloneMatrix(matrix) {
+  return matrix.map((row) => row.slice());
+}
+
+function createPiece(type) {
+  return {
+    type,
+    matrix: cloneMatrix(SHAPES[type]),
+    x: Math.floor(COLS / 2) - Math.ceil(SHAPES[type][0].length / 2),
+    y: -1,
+  };
+}
+
+function randomPiece() {
+  return createPiece(pieceTypes[Math.floor(Math.random() * pieceTypes.length)]);
+}
+
+function resetGameState() {
+  clearInterval(countdownTimer);
+  grid = createGrid();
+  current = randomPiece();
+  nextPiece = randomPiece();
+  holdPiece = null;
+  canHold = true;
+  score = 0;
+  lines = 0;
+  level = 1;
+  dropCounter = 0;
+  lastTime = 0;
+  running = false;
+  paused = false;
+  gameOver = false;
+  countingDown = false;
+  currentDifficulty = difficultySelect.value;
+  updateHud();
+  draw();
+}
+
+function startLoop() {
+  cancelAnimationFrame(animationId);
+  animationId = requestAnimationFrame(update);
+}
+
+function startGame() {
+  resetGameState();
+  startCountdown();
+  startLoop();
+}
+
+function startCountdown() {
+  countingDown = true;
+  let count = 3;
+  showOverlay(String(count), "准备");
+  playSound("count");
+
+  countdownTimer = setInterval(() => {
+    count -= 1;
+    if (count > 0) {
+      showOverlay(String(count), "准备");
+      playSound("count");
+      return;
+    }
+
+    clearInterval(countdownTimer);
+    showOverlay("开始", DIFFICULTIES[currentDifficulty].name);
+    playSound("start");
+    setTimeout(() => {
+      running = true;
+      countingDown = false;
+      hideOverlay();
+      lastTime = performance.now();
+    }, 420);
+  }, 760);
+}
+
+function update(time = 0) {
+  const delta = time - lastTime;
+  lastTime = time;
+
+  if (running && !paused && !gameOver && !countingDown) {
+    dropCounter += delta;
+    if (dropCounter > dropInterval()) {
+      softDrop(false);
+    }
+  }
+
+  draw();
+  animationId = requestAnimationFrame(update);
+}
+
+function dropInterval() {
+  const difficulty = DIFFICULTIES[currentDifficulty];
+  return Math.max(difficulty.min, difficulty.base - (level - 1) * difficulty.step);
+}
+
+function isBlocked(piece, offsetX = 0, offsetY = 0, matrix = piece.matrix) {
+  for (let y = 0; y < matrix.length; y += 1) {
+    for (let x = 0; x < matrix[y].length; x += 1) {
+      if (!matrix[y][x]) continue;
+
+      const nextX = piece.x + x + offsetX;
+      const nextY = piece.y + y + offsetY;
+
+      if (nextX < 0 || nextX >= COLS || nextY >= ROWS) return true;
+      if (nextY >= 0 && grid[nextY][nextX]) return true;
+    }
+  }
+  return false;
+}
+
+function mergePiece() {
+  current.matrix.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (!value) return;
+      const gridY = current.y + y;
+      if (gridY >= 0) {
+        grid[gridY][current.x + x] = current.type;
+      }
+    });
+  });
+}
+
+function centerPiece(piece) {
+  piece.x = Math.floor(COLS / 2) - Math.ceil(piece.matrix[0].length / 2);
+  piece.y = -1;
+}
+
+function spawnPiece() {
+  current = nextPiece;
+  centerPiece(current);
+  nextPiece = randomPiece();
+  canHold = true;
+
+  if (isBlocked(current)) {
+    endGame();
+  }
+}
+
+function clearLines() {
+  let cleared = 0;
+
+  for (let y = ROWS - 1; y >= 0; y -= 1) {
+    if (grid[y].every(Boolean)) {
+      grid.splice(y, 1);
+      grid.unshift(Array(COLS).fill(null));
+      cleared += 1;
+      y += 1;
+    }
+  }
+
+  if (!cleared) return;
+
+  const basePoints = [0, 100, 300, 500, 800][cleared];
+  score += Math.round(basePoints * level * DIFFICULTIES[currentDifficulty].multiplier);
+  lines += cleared;
+  level = Math.floor(lines / 10) + 1;
+  playSound(cleared === 4 ? "tetris" : "clear");
+  updateHud();
+}
+
+function softDrop(addScore = true) {
+  if (!canPlay()) return;
+
+  if (!isBlocked(current, 0, 1)) {
+    current.y += 1;
+    if (addScore) {
+      score += 1;
+      updateHud();
+      playSound("soft");
+    }
+  } else {
+    lockPiece();
+  }
+  dropCounter = 0;
+}
+
+function lockPiece() {
+  mergePiece();
+  playSound("lock");
+  clearLines();
+  spawnPiece();
+}
+
+function hardDrop() {
+  if (!canPlay()) return;
+
+  let distance = 0;
+  while (!isBlocked(current, 0, 1)) {
+    current.y += 1;
+    distance += 1;
+  }
+
+  score += distance * 2;
+  lockPiece();
+  updateHud();
+  dropCounter = 0;
+  playSound("drop");
+}
+
+function movePiece(direction) {
+  if (!canPlay()) return;
+  if (!isBlocked(current, direction, 0)) {
+    current.x += direction;
+    playSound("move");
+  }
+}
+
+function rotate(matrix) {
+  return matrix[0].map((_, index) => matrix.map((row) => row[index]).reverse());
+}
+
+function rotatePiece() {
+  if (!canPlay() || current.type === "O") return;
+
+  const rotated = rotate(current.matrix);
+  const kicks = [0, -1, 1, -2, 2];
+  for (const kick of kicks) {
+    if (!isBlocked(current, kick, 0, rotated)) {
+      current.x += kick;
+      current.matrix = rotated;
+      playSound("rotate");
+      return;
+    }
+  }
+}
+
+function holdCurrentPiece() {
+  if (!canPlay() || !canHold) return;
+
+  const previous = holdPiece;
+  holdPiece = createPiece(current.type);
+
+  if (previous) {
+    current = createPiece(previous.type);
+    centerPiece(current);
+  } else {
+    spawnPiece();
+  }
+
+  canHold = false;
+  playSound("hold");
+  draw();
+}
+
+function canPlay() {
+  return running && !paused && !gameOver && !countingDown;
+}
+
+function togglePause() {
+  if ((!running && !paused) || gameOver || countingDown) return;
+  paused = !paused;
+  if (paused) {
+    showOverlay("暂停", "按 P 或点击继续");
+    stopMusicLoop();
+  } else {
+    hideOverlay();
+    lastTime = performance.now();
+    if (musicEnabled) startMusicLoop();
+  }
+}
+
+function endGame() {
+  running = false;
+  gameOver = true;
+  stopMusicLoop();
+  saveScore();
+  renderLeaderboard();
+  showOverlay("游戏结束", "点击开始重新挑战");
+  playSound("gameover");
+}
+
+function ensureStarted() {
+  if (!running && !gameOver && !countingDown) {
+    startGame();
+  }
+}
+
+function updateHud() {
+  scoreEl.textContent = score.toString();
+  linesEl.textContent = lines.toString();
+  levelEl.textContent = level.toString();
+}
+
+function showOverlay(title, text) {
+  overlayTitle.textContent = title;
+  overlayText.textContent = text;
+  overlay.classList.remove("hidden");
+}
+
+function hideOverlay() {
+  overlay.classList.add("hidden");
+}
+
+function activeTheme() {
+  return THEMES[currentTheme];
+}
+
+function drawCell(ctx, x, y, size, type, options = {}) {
+  const theme = activeTheme();
+  const left = x * size;
+  const top = y * size;
+  const color = theme.colors[type];
+  const isGhost = options.ghost;
+
+  if (currentTheme === "neon") {
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = isGhost ? 0 : size * 0.36;
+    ctx.fillStyle = color;
+    roundedRect(ctx, left + 2, top + 2, size - 4, size - 4, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    const shine = ctx.createLinearGradient(left, top, left + size, top + size);
+    shine.addColorStop(0, isGhost ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.42)");
+    shine.addColorStop(0.45, isGhost ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.08)");
+    shine.addColorStop(1, "rgba(0,0,0,0.18)");
+    ctx.fillStyle = shine;
+    roundedRect(ctx, left + 4, top + 4, size - 8, size - 8, 4);
+    ctx.fill();
+    ctx.strokeStyle = isGhost ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.32)";
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (currentTheme === "pixel") {
+    ctx.fillStyle = "rgba(0,0,0,0.32)";
+    ctx.fillRect(left + 3, top + 4, size - 3, size - 3);
+    ctx.fillStyle = color;
+    ctx.fillRect(left + 2, top + 2, size - 4, size - 4);
+    ctx.fillStyle = "rgba(255,255,255,0.28)";
+    ctx.fillRect(left + 5, top + 5, size - 10, 3);
+    ctx.fillRect(left + 5, top + 8, 3, size - 14);
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.fillRect(left + size - 8, top + 7, 3, size - 12);
+    ctx.fillRect(left + 7, top + size - 8, size - 12, 3);
+    ctx.strokeStyle = "#0d0b12";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(left + 2, top + 2, size - 4, size - 4);
+    return;
+  }
+
+  ctx.fillStyle = "rgba(0,0,0,0.24)";
+  roundedRect(ctx, left + 3, top + 4, size - 5, size - 5, 4);
+  ctx.fill();
+  ctx.fillStyle = color;
+  roundedRect(ctx, left + 2, top + 2, size - 4, size - 4, 4);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  roundedRect(ctx, left + 5, top + 5, size - 10, Math.max(3, size * 0.15), 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = 1;
+  roundedRect(ctx, left + 2.5, top + 2.5, size - 5, size - 5, 4);
+  ctx.stroke();
+}
+
+function roundedRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function drawGrid() {
+  const theme = activeTheme();
+  boardCtx.fillStyle = theme.board;
+  boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+
+  boardCtx.strokeStyle = theme.grid;
+  boardCtx.lineWidth = currentTheme === "pixel" ? 1.5 : 1;
+  for (let x = 0; x <= COLS; x += 1) {
+    boardCtx.beginPath();
+    boardCtx.moveTo(x * BLOCK + 0.5, 0);
+    boardCtx.lineTo(x * BLOCK + 0.5, ROWS * BLOCK);
+    boardCtx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y += 1) {
+    boardCtx.beginPath();
+    boardCtx.moveTo(0, y * BLOCK + 0.5);
+    boardCtx.lineTo(COLS * BLOCK, y * BLOCK + 0.5);
+    boardCtx.stroke();
+  }
+}
+
+function drawPiece(ctx, piece, size, offsetX = 0, offsetY = 0, options = {}) {
+  piece.matrix.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (!value) return;
+      const drawY = piece.y + y + offsetY;
+      if (drawY >= 0) {
+        drawCell(ctx, piece.x + x + offsetX, drawY, size, piece.type, options);
+      }
+    });
+  });
+}
+
+function drawGhost() {
+  const ghost = { ...current, matrix: current.matrix };
+  while (!isBlocked(ghost, 0, 1)) {
+    ghost.y += 1;
+  }
+
+  boardCtx.globalAlpha = activeTheme().ghostAlpha;
+  drawPiece(boardCtx, ghost, BLOCK, 0, 0, { ghost: true });
+  boardCtx.globalAlpha = 1;
+}
+
+function drawPreview(ctx, canvas, piece) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = currentTheme === "minimal" ? "#151a20" : "#141922";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (!piece) {
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.strokeRect(15.5, 15.5, canvas.width - 31, canvas.height - 31);
+    return;
+  }
+
+  const size = 22;
+  const matrix = piece.matrix;
+  const width = matrix[0].length * size;
+  const height = matrix.length * size;
+  const offsetX = Math.floor((canvas.width - width) / 2 / size);
+  const offsetY = Math.floor((canvas.height - height) / 2 / size);
+
+  drawPiece(ctx, { ...piece, x: offsetX, y: offsetY }, size);
+}
+
+function hexToRgb(hex) {
+  const normalized = hex.replace("#", "");
+  const value = parseInt(normalized, 16);
+  return {
+    r: (value >> 16) & 255,
+    g: (value >> 8) & 255,
+    b: value & 255,
+  };
+}
+
+function shadeColor(hex, multiplier, alpha = 1) {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${Math.round(r * multiplier)}, ${Math.round(g * multiplier)}, ${Math.round(
+    b * multiplier,
+  )}, ${alpha})`;
+}
+
+function reset3dView() {
+  view3dState.yaw = -0.55;
+  view3dState.pitch = 0.78;
+  draw3dView();
+}
+
+function project3d(x, y, z) {
+  const scale = Math.min(view3dCanvas.width / 27, view3dCanvas.height / 15);
+  const centerX = view3dCanvas.width / 2;
+  const centerY = view3dCanvas.height * 0.56;
+  const yaw = view3dState.yaw;
+  const pitch = view3dState.pitch;
+  const rotatedX = x * Math.cos(yaw) - z * Math.sin(yaw);
+  const rotatedZ = x * Math.sin(yaw) + z * Math.cos(yaw);
+
+  return {
+    x: centerX + rotatedX * scale,
+    y: centerY + (rotatedZ * Math.sin(pitch) - y * Math.cos(pitch)) * scale,
+    depth: rotatedZ * Math.cos(pitch) + y * Math.sin(pitch),
+  };
+}
+
+function drawPolygon(points, fill, stroke = "rgba(255,255,255,0.08)") {
+  view3dCtx.beginPath();
+  view3dCtx.moveTo(points[0].x, points[0].y);
+  points.slice(1).forEach((point) => view3dCtx.lineTo(point.x, point.y));
+  view3dCtx.closePath();
+  view3dCtx.fillStyle = fill;
+  view3dCtx.fill();
+  view3dCtx.strokeStyle = stroke;
+  view3dCtx.lineWidth = 1;
+  view3dCtx.stroke();
+}
+
+function addCubeFaces(faces, cellX, cellY, type, alpha = 1) {
+  const color = activeTheme().colors[type];
+  const inset = 0.04;
+  const height = 0.78;
+  const x0 = cellX - COLS / 2 + inset;
+  const x1 = cellX - COLS / 2 + 1 - inset;
+  const z0 = cellY - ROWS / 2 + inset;
+  const z1 = cellY - ROWS / 2 + 1 - inset;
+  const corners = {
+    a: [x0, 0, z0],
+    b: [x1, 0, z0],
+    c: [x1, 0, z1],
+    d: [x0, 0, z1],
+    e: [x0, height, z0],
+    f: [x1, height, z0],
+    g: [x1, height, z1],
+    h: [x0, height, z1],
+  };
+  const faceDefs = [
+    [["a", "b", "c", "d"], shadeColor(color, 0.42, alpha)],
+    [["a", "e", "f", "b"], shadeColor(color, 0.7, alpha)],
+    [["b", "f", "g", "c"], shadeColor(color, 0.56, alpha)],
+    [["c", "g", "h", "d"], shadeColor(color, 0.48, alpha)],
+    [["d", "h", "e", "a"], shadeColor(color, 0.62, alpha)],
+    [["e", "h", "g", "f"], shadeColor(color, 1.08, alpha)],
+  ];
+
+  faceDefs.forEach(([keys, fill]) => {
+    const projected = keys.map((key) => project3d(...corners[key]));
+    faces.push({
+      points: projected,
+      fill,
+      depth: projected.reduce((total, point) => total + point.depth, 0) / projected.length,
+      stroke:
+        currentTheme === "neon"
+          ? shadeColor(color, 1.28, Math.min(0.56, alpha))
+          : "rgba(255,255,255,0.08)",
+    });
+  });
+}
+
+function draw3dGrid() {
+  const theme = activeTheme();
+  const x0 = -COLS / 2;
+  const x1 = COLS / 2;
+  const z0 = -ROWS / 2;
+  const z1 = ROWS / 2;
+  const floor = [
+    project3d(x0, 0, z0),
+    project3d(x1, 0, z0),
+    project3d(x1, 0, z1),
+    project3d(x0, 0, z1),
+  ];
+
+  drawPolygon(floor, currentTheme === "neon" ? "rgba(41, 245, 208, 0.05)" : "rgba(255,255,255,0.035)");
+
+  view3dCtx.strokeStyle = theme.grid;
+  view3dCtx.lineWidth = 1;
+  for (let x = 0; x <= COLS; x += 1) {
+    const lineX = x - COLS / 2;
+    const start = project3d(lineX, 0.01, z0);
+    const end = project3d(lineX, 0.01, z1);
+    view3dCtx.beginPath();
+    view3dCtx.moveTo(start.x, start.y);
+    view3dCtx.lineTo(end.x, end.y);
+    view3dCtx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y += 1) {
+    const lineZ = y - ROWS / 2;
+    const start = project3d(x0, 0.01, lineZ);
+    const end = project3d(x1, 0.01, lineZ);
+    view3dCtx.beginPath();
+    view3dCtx.moveTo(start.x, start.y);
+    view3dCtx.lineTo(end.x, end.y);
+    view3dCtx.stroke();
+  }
+}
+
+function collect3dCells() {
+  const cells = [];
+  grid.forEach((row, y) => {
+    row.forEach((type, x) => {
+      if (type) cells.push({ x, y, type, alpha: 1 });
+    });
+  });
+
+  if (current) {
+    current.matrix.forEach((row, matrixY) => {
+      row.forEach((value, matrixX) => {
+        if (!value) return;
+        const x = current.x + matrixX;
+        const y = current.y + matrixY;
+        if (y >= 0) cells.push({ x, y, type: current.type, alpha: 1 });
+      });
+    });
+  }
+
+  return cells;
+}
+
+function draw3dView() {
+  const theme = activeTheme();
+  const gradient = view3dCtx.createLinearGradient(0, 0, 0, view3dCanvas.height);
+  gradient.addColorStop(0, currentTheme === "neon" ? "#09101b" : "#10141b");
+  gradient.addColorStop(1, theme.board);
+  view3dCtx.fillStyle = gradient;
+  view3dCtx.fillRect(0, 0, view3dCanvas.width, view3dCanvas.height);
+
+  draw3dGrid();
+
+  const faces = [];
+  collect3dCells().forEach((cell) => addCubeFaces(faces, cell.x, cell.y, cell.type, cell.alpha));
+  faces
+    .sort((a, b) => a.depth - b.depth)
+    .forEach((face) => drawPolygon(face.points, face.fill, face.stroke));
+
+  if (currentTheme === "neon") {
+    view3dCtx.save();
+    view3dCtx.globalCompositeOperation = "lighter";
+    view3dCtx.strokeStyle = "rgba(41, 245, 208, 0.16)";
+    view3dCtx.lineWidth = 2;
+    roundedRect(view3dCtx, 12, 12, view3dCanvas.width - 24, view3dCanvas.height - 24, 8);
+    view3dCtx.stroke();
+    view3dCtx.restore();
+  }
+}
+
+function draw() {
+  drawGrid();
+  grid.forEach((row, y) => {
+    row.forEach((type, x) => {
+      if (type) drawCell(boardCtx, x, y, BLOCK, type);
+    });
+  });
+
+  if (current) {
+    drawGhost();
+    drawPiece(boardCtx, current, BLOCK);
+  }
+
+  drawPreview(nextCtx, nextCanvas, nextPiece);
+  drawPreview(holdCtx, holdCanvas, holdPiece);
+  draw3dView();
+}
+
+function getScores() {
+  try {
+    return JSON.parse(localStorage.getItem(LEADERBOARD_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveScore() {
+  if (!score) return;
+  const entry = {
+    score,
+    lines,
+    difficulty: DIFFICULTIES[currentDifficulty].name,
+    theme: THEMES[currentTheme].name,
+    date: new Date().toLocaleDateString("zh-CN"),
+  };
+  const scores = [...getScores(), entry]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+  localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(scores));
+}
+
+function renderLeaderboard() {
+  const scores = getScores();
+  if (!scores.length) {
+    leaderboardList.innerHTML = "<li>还没有成绩</li>";
+    return;
+  }
+
+  leaderboardList.innerHTML = scores
+    .map(
+      (entry) =>
+        `<li><strong>${entry.score}</strong> 分<small>${entry.difficulty} · ${entry.lines} 行 · ${entry.theme} · ${entry.date}</small></li>`,
+    )
+    .join("");
+}
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function tone(freq, duration = 0.08, type = "square", volume = 0.055, delay = 0, musicNote = false) {
+  if (!soundEnabled && !musicNote) return;
+  const ctx = ensureAudio();
+  const start = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + duration + 0.02);
+}
+
+function playSound(name) {
+  if (!soundEnabled) return;
+  const sounds = {
+    move: () => tone(220, 0.035, "square", 0.025),
+    rotate: () => tone(330, 0.055, "triangle", 0.035),
+    soft: () => tone(150, 0.03, "sine", 0.018),
+    lock: () => tone(92, 0.07, "sawtooth", 0.035),
+    drop: () => {
+      tone(260, 0.035, "square", 0.035);
+      tone(120, 0.06, "square", 0.04, 0.035);
+    },
+    hold: () => {
+      tone(392, 0.05, "triangle", 0.035);
+      tone(523, 0.06, "triangle", 0.03, 0.045);
+    },
+    clear: () => {
+      tone(440, 0.07, "triangle", 0.045);
+      tone(660, 0.09, "triangle", 0.04, 0.07);
+    },
+    tetris: () => {
+      [523, 659, 784, 1046].forEach((note, index) =>
+        tone(note, 0.08, "triangle", 0.045, index * 0.06),
+      );
+    },
+    count: () => tone(523, 0.08, "square", 0.04),
+    start: () => tone(784, 0.16, "triangle", 0.045),
+    gameover: () => {
+      [330, 247, 196, 123].forEach((note, index) =>
+        tone(note, 0.12, "sawtooth", 0.035, index * 0.1),
+      );
+    },
+  };
+  sounds[name]?.();
+}
+
+function startMusicLoop() {
+  stopMusicLoop();
+  if (!musicEnabled || paused || gameOver) return;
+  ensureAudio();
+  musicStep = 0;
+  musicTimer = setInterval(() => {
+    const note = MUSIC_TRACK.notes[musicStep % MUSIC_TRACK.notes.length];
+    const bass = MUSIC_TRACK.bass[musicStep % MUSIC_TRACK.bass.length];
+    tone(note, 0.13, MUSIC_TRACK.wave, 0.017, 0, true);
+    if (musicStep % 2 === 0) tone(bass, 0.18, "sine", 0.01, 0.025, true);
+    musicStep += 1;
+  }, MUSIC_TRACK.interval);
+}
+
+function stopMusicLoop() {
+  clearInterval(musicTimer);
+  musicTimer = null;
+}
+
+function setSoundEnabled(value) {
+  soundEnabled = value;
+  soundBtn.textContent = `音效 ${soundEnabled ? "开" : "关"}`;
+  soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+function setMusicEnabled(value) {
+  musicEnabled = value;
+  musicBtn.textContent = `音乐 ${musicEnabled ? "开" : "关"}`;
+  musicBtn.setAttribute("aria-pressed", String(musicEnabled));
+  if (musicEnabled) {
+    startMusicLoop();
+  } else {
+    stopMusicLoop();
+  }
+}
+
+document.addEventListener("keydown", (event) => {
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "p", "P", "c", "C"];
+  if (keys.includes(event.key)) event.preventDefault();
+
+  if (!settingsModal.classList.contains("hidden")) {
+    if (event.key === "Escape") settingsModal.classList.add("hidden");
+    return;
+  }
+
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "c", "C"].includes(event.key)) {
+    ensureStarted();
+  }
+
+  if (event.key === "ArrowLeft") movePiece(-1);
+  if (event.key === "ArrowRight") movePiece(1);
+  if (event.key === "ArrowUp") rotatePiece();
+  if (event.key === "ArrowDown") softDrop();
+  if (event.key === " ") hardDrop();
+  if (event.key === "c" || event.key === "C") holdCurrentPiece();
+  if (event.key === "p" || event.key === "P") togglePause();
+});
+
+startBtn.addEventListener("click", startGame);
+pauseBtn.addEventListener("click", togglePause);
+resetViewBtn.addEventListener("click", reset3dView);
+settingsBtn.addEventListener("click", () => {
+  settingsModal.classList.remove("hidden");
+});
+
+closeSettingsBtn.addEventListener("click", () => {
+  settingsModal.classList.add("hidden");
+});
+
+settingsModal.addEventListener("click", (event) => {
+  if (event.target === settingsModal) {
+    settingsModal.classList.add("hidden");
+  }
+});
+
+styleSelect.addEventListener("change", () => {
+  currentTheme = styleSelect.value;
+  document.body.dataset.theme = currentTheme;
+  draw();
+});
+
+difficultySelect.addEventListener("change", () => {
+  currentDifficulty = difficultySelect.value;
+});
+
+soundBtn.addEventListener("click", () => {
+  setSoundEnabled(!soundEnabled);
+  if (soundEnabled) playSound("start");
+});
+
+musicBtn.addEventListener("click", () => {
+  setMusicEnabled(!musicEnabled);
+});
+
+clearScoresBtn.addEventListener("click", () => {
+  localStorage.removeItem(LEADERBOARD_KEY);
+  renderLeaderboard();
+});
+
+view3dCanvas.addEventListener("pointerdown", (event) => {
+  view3dState.dragging = true;
+  view3dState.lastX = event.clientX;
+  view3dState.lastY = event.clientY;
+  view3dCanvas.setPointerCapture(event.pointerId);
+});
+
+view3dCanvas.addEventListener("pointermove", (event) => {
+  if (!view3dState.dragging) return;
+  const deltaX = event.clientX - view3dState.lastX;
+  const deltaY = event.clientY - view3dState.lastY;
+  view3dState.yaw += deltaX * 0.012;
+  view3dState.pitch = Math.min(1.18, Math.max(0.36, view3dState.pitch + deltaY * 0.006));
+  view3dState.lastX = event.clientX;
+  view3dState.lastY = event.clientY;
+  draw3dView();
+});
+
+view3dCanvas.addEventListener("pointerup", (event) => {
+  view3dState.dragging = false;
+  view3dCanvas.releasePointerCapture(event.pointerId);
+});
+
+view3dCanvas.addEventListener("pointercancel", () => {
+  view3dState.dragging = false;
+});
+
+view3dCanvas.addEventListener("dblclick", reset3dView);
+
+touchControls.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  ensureStarted();
+
+  const action = button.dataset.action;
+  if (action === "left") movePiece(-1);
+  if (action === "right") movePiece(1);
+  if (action === "rotate") rotatePiece();
+  if (action === "down") softDrop();
+  if (action === "drop") hardDrop();
+  if (action === "hold") holdCurrentPiece();
+});
+
+document.body.dataset.theme = currentTheme;
+resetGameState();
+renderLeaderboard();
+showOverlay("准备开始", "点击开始或直接操作开局");
+startLoop();
+
+</script>
+  </body>
+</html>
